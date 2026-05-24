@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Wayne Translator AI</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- LEAFLET MAP -->
+
+<link
+rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:
+    linear-gradient(rgba(0,0,0,0.75),rgba(0,0,0,0.85)),
+    url('https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?q=80&w=1600&auto=format&fit=crop');
+    background-size:cover;
+    background-position:center;
+    color:white;
+    overflow-x:hidden;
+}
+
+/* HEADER */
+
+.header{
+    width:100%;
+    padding:18px 25px;
+    background:rgba(15,23,42,0.95);
+    backdrop-filter:blur(12px);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+    position:sticky;
+    top:0;
+    z-index:1000;
+}
+
+.logo-area{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+.logo{
+    width:58px;
+    height:58px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#2563eb,#06b6d4);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:28px;
+    box-shadow:0 0 20px rgba(37,99,235,0.5);
+}
+
+.logo-text h1{
+    font-size:24px;
+}
+
+.logo-text p{
+    font-size:13px;
+    opacity:0.8;
+}
+
+/* MAIN */
+
+.container{
+    width:100%;
+    max-width:1400px;
+    margin:auto;
+    padding:20px;
+}
+
+.main{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+
+/* PANELS */
+
+.panel{
+    background:rgba(15,23,42,0.92);
+    border-radius:22px;
+    padding:20px;
+    box-shadow:0 0 25px rgba(0,0,0,0.4);
+    backdrop-filter:blur(12px);
+}
+
+.panel h2{
+    margin-bottom:15px;
+    color:#38bdf8;
+}
+
+/* TEXTAREA */
+
+textarea{
+    width:100%;
+    height:250px;
+    border:none;
+    outline:none;
+    resize:none;
+    border-radius:18px;
+    padding:18px;
+    font-size:16px;
+    line-height:1.6;
+    background:#1e293b;
+    color:white;
+}
+
+/* CONTROLS */
+
+.controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-top:15px;
+}
+
+select,
+button{
+    border:none;
+    border-radius:14px;
+    padding:14px;
+    font-size:15px;
+}
+
+select{
+    flex:1;
+    background:#1e293b;
+    color:white;
+    min-width:180px;
+}
+
+button{
+    cursor:pointer;
+    font-weight:600;
+    transition:0.3s;
+    color:white;
+}
+
+button:hover{
+    transform:scale(1.04);
+}
+
+/* BUTTONS */
+
+.translate-btn{
+    background:#2563eb;
+}
+
+.voice-btn{
+    background:#10b981;
+}
+
+.stop-btn{
+    background:#ef4444;
+}
+
+.copy-btn{
+    background:#f59e0b;
+}
+
+.location-btn{
+    background:#8b5cf6;
+}
+
+/* MAP */
+
+.map-section{
+    margin-top:25px;
+    background:rgba(15,23,42,0.92);
+    padding:20px;
+    border-radius:22px;
+}
+
+.map-section h2{
+    text-align:center;
+    margin-bottom:15px;
+    color:#38bdf8;
+}
+
+#worldMap{
+    width:100%;
+    height:550px;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+/* FOOTER */
+
+.footer{
+    text-align:center;
+    padding:25px;
+    opacity:0.8;
+}
+
+/* MOBILE */
+
+@media(max-width:950px){
+
+    .main{
+        grid-template-columns:1fr;
+    }
+
+}
+
+@media(max-width:700px){
+
+    .header{
+        flex-direction:column;
+        text-align:center;
+        gap:10px;
+    }
+
+    .controls{
+        flex-direction:column;
+    }
+
+    select,
+    button{
+        width:100%;
+    }
+
+    textarea{
+        height:220px;
+    }
+
+    #worldMap{
+        height:350px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- HEADER -->
+
+<div class="header">
+
+    <div class="logo-area">
+
+        <div class="logo">
+            🌍
+        </div>
+
+        <div class="logo-text">
+
+            <h1>Wayne Translator AI</h1>
+
+            <p>
+                AI Voice Translator & World Language Assistant
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- MAIN -->
+
+<div class="container">
+
+    <div class="main">
+
+        <!-- INPUT -->
+
+        <div class="panel">
+
+            <h2>🎤 Input Text / Speech</h2>
+
+            <textarea
+            id="inputText"
+            placeholder="Type or speak here..."></textarea>
+
+            <div class="controls">
+
+                <select id="fromLanguage"></select>
+
+                <button class="voice-btn" id="micBtn">
+                    🎤 Speak
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- OUTPUT -->
+
+        <div class="panel">
+
+            <h2>🌐 Translation Result</h2>
+
+            <textarea
+            id="outputText"
+            readonly
+            placeholder="Translation appears here..."></textarea>
+
+            <div class="controls">
+
+                <select id="toLanguage"></select>
+
+                <select id="voiceSelect">
+                    <option>Loading AI Voices...</option>
+                </select>
+
+            </div>
+
+            <div class="controls">
+
+                <button class="translate-btn" id="translateBtn">
+                    🌍 Translate
+                </button>
+
+                <button class="voice-btn" id="speakBtn">
+                    🔊 Speak
+                </button>
+
+                <button class="stop-btn" id="stopBtn">
+                    ⛔ Stop
+                </button>
+
+                <button class="copy-btn" id="copyBtn">
+                    📋 Copy
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- MAP -->
+
+    <div class="map-section">
+
+        <h2>🗺️> World Map</h2>
+
+        <div class="controls">
+
+            <button class="location-btn" id="locationBtn">
+                📍 Detect My Location
+            </button>
+
+        </div>
+
+        <div id="worldMap"></div>
+
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+
+<div class="footer">
+
+    Wayne Translator AI © 2026
+
+</div>
+
+<script>
+
+/* ELEMENTS */
+
+const fromLanguage =
+document.getElementById("fromLanguage");
+
+const toLanguage =
+document.getElementById("toLanguage");
+
+const inputText =
+document.getElementById("inputText");
+
+const outputText =
+document.getElementById("outputText");
+
+const translateBtn =
+document.getElementById("translateBtn");
+
+const micBtn =
+document.getElementById("micBtn");
+
+const speakBtn =
+document.getElementById("speakBtn");
+
+const stopBtn =
+document.getElementById("stopBtn");
+
+const copyBtn =
+document.getElementById("copyBtn");
+
+const voiceSelect =
+document.getElementById("voiceSelect");
+
+const locationBtn =
+document.getElementById("locationBtn");
+
+
+/* MANY LANGUAGES */
+
+const languages = [
+
+{code:"en",name:"English — English"},
+{code:"fr",name:"French — Français"},
+{code:"de",name:"German — Deutsch"},
+{code:"es",name:"Spanish — Español"},
+{code:"sw",name:"Swahili — Kiswahili"},
+{code:"ar",name:"Arabic — العربية"},
+{code:"ja",name:"Japanese — 日本語"},
+{code:"zh",name:"Chinese — 中文"},
+{code:"ru",name:"Russian — Русский"},
+{code:"ko",name:"Korean — 한국어"},
+{code:"hi",name:"Hindi — हिन्दी"},
+{code:"it",name:"Italian — Italiano"},
+{code:"pt",name:"Portuguese — Português"},
+{code:"tr",name:"Turkish — Türkçe"},
+{code:"nl",name:"Dutch — Nederlands"},
+{code:"pl",name:"Polish — Polski"},
+{code:"el",name:"Greek — Ελληνικά"},
+{code:"he",name:"Hebrew — עברית"},
+{code:"th",name:"Thai — ไทย"},
+{code:"vi",name:"Vietnamese — Tiếng Việt"},
+{code:"id",name:"Indonesian — Bahasa Indonesia"},
+{code:"ms",name:"Malay — Bahasa Melayu"},
+{code:"fa",name:"Persian — فارسی"},
+{code:"bn",name:"Bengali — বাংলা"},
+{code:"ta",name:"Tamil — தமிழ்"},
+{code:"te",name:"Telugu — తెలుగు"},
+{code:"ur",name:"Urdu — اردو"},
+{code:"zu",name:"Zulu — isiZulu"},
+{code:"yo",name:"Yorùbá — Yoruba"},
+{code:"ig",name:"Igbo — Asụsụ Igbo"},
+{code:"ha",name:"Hausa — Hausa"},
+{code:"am",name:"Amharic — አማርኛ"}
+
+];
+
+
+/* LOAD LANGUAGES */
+
+languages.forEach(lang=>{
+
+    const option1 =
+    document.createElement("option");
+
+    option1.value = lang.code;
+
+    option1.textContent = lang.name;
+
+    fromLanguage.appendChild(option1);
+
+    const option2 =
+    document.createElement("option");
+
+    option2.value = lang.code;
+
+    option2.textContent = lang.name;
+
+    toLanguage.appendChild(option2);
+
+});
+
+
+/* DEFAULTS */
+
+fromLanguage.value = "en";
+
+toLanguage.value = "sw";
+
+
+/* LOAD AI VOICES */
+
+function loadVoices(){
+
+    const voices =
+    speechSynthesis.getVoices();
+
+    voiceSelect.innerHTML = "";
+
+    voices.forEach((voice,index)=>{
+
+        const option =
+        document.createElement("option");
+
+        option.value = index;
+
+        option.textContent =
+        `${voice.name} (${voice.lang})`;
+
+        voiceSelect.appendChild(option);
+
+    });
+
+}
+
+speechSynthesis.onvoiceschanged =
+loadVoices;
+
+loadVoices();
+
+
+/* TRANSLATE */
+
+translateBtn.addEventListener("click",
+async ()=>{
+
+    const text =
+    inputText.value;
+
+    if(text.trim()==="") return;
+
+    outputText.value =
+    "Translating...";
+
+    const url =
+`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${fromLanguage.value}|${toLanguage.value}`;
+
+    try{
+
+        const response =
+        await fetch(url);
+
+        const data =
+        await response.json();
+
+        outputText.value =
+        data.responseData.translatedText;
+
+    }
+
+    catch(error){
+
+        outputText.value =
+        "Translation failed.";
+
+    }
+
+});
+
+
+/* SPEAK */
+
+speakBtn.addEventListener("click",()=>{
+
+    const text =
+    outputText.value;
+
+    if(text.trim()==="") return;
+
+    speechSynthesis.cancel();
+
+    const utterance =
+    new SpeechSynthesisUtterance(text);
+
+    const voices =
+    speechSynthesis.getVoices();
+
+    utterance.voice =
+    voices[voiceSelect.value];
+
+    utterance.lang =
+    toLanguage.value;
+
+    utterance.rate = 1;
+
+    utterance.pitch = 1;
+
+    speechSynthesis.speak(utterance);
+
+});
+
+
+/* STOP */
+
+stopBtn.addEventListener("click",()=>{
+
+    speechSynthesis.cancel();
+
+});
+
+
+/* COPY */
+
+copyBtn.addEventListener("click",()=>{
+
+    navigator.clipboard.writeText(
+    outputText.value
+    );
+
+    copyBtn.innerHTML =
+    "✅ Copied";
+
+    setTimeout(()=>{
+
+        copyBtn.innerHTML =
+        "📋 Copy";
+
+    },2000);
+
+});
+
+
+/* VOICE RECOGNITION */
+
+const SpeechRecognition =
+window.SpeechRecognition ||
+window.webkitSpeechRecognition;
+
+if(SpeechRecognition){
+
+    const recognition =
+    new SpeechRecognition();
+
+    recognition.continuous = false;
+
+    recognition.interimResults = true;
+
+    micBtn.addEventListener("click",()=>{
+
+        recognition.lang =
+        fromLanguage.value;
+
+        recognition.start();
+
+        micBtn.innerHTML =
+        "🎙️ Listening...";
+
+    });
+
+    recognition.onresult = (event)=>{
+
+        let transcript = "";
+
+        for(let i=0;
+            i<event.results.length;
+            i++){
+
+            transcript +=
+            event.results[i][0].transcript;
+
+        }
+
+        inputText.value =
+        transcript;
+
+    };
+
+    recognition.onend = ()=>{
+
+        micBtn.innerHTML =
+        "🎤 Speak";
+
+    };
+
+}
+
+
+/* BETTER MAP SETTINGS */
+
+const map = L.map('worldMap',{
+
+    zoomControl:true,
+    worldCopyJump:true
+
+}).setView([20,0],2);
+
+L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+{
+    maxZoom:22,
+    attribution:'© OpenStreetMap'
+}).addTo(map);
+
+
+/* ULTRA ACCURATE GPS LOCATION */
+
+let userMarker;
+
+let accuracyCircle;
+
+locationBtn.addEventListener("click",()=>{
+
+    if(!navigator.geolocation){
+
+        alert(
+        "Geolocation is not supported on this device."
+        );
+
+        return;
+    }
+
+    locationBtn.innerHTML =
+    "📡 Getting Precise Location...";
+
+    // CLEAR OLD LOCATION
+
+    if(userMarker){
+
+        map.removeLayer(userMarker);
+
+    }
+
+    if(accuracyCircle){
+
+        map.removeLayer(accuracyCircle);
+
+    }
+
+    navigator.geolocation.watchPosition(
+
+        (position)=>{
+
+            const lat =
+            position.coords.latitude;
+
+            const lng =
+            position.coords.longitude;
+
+            const accuracy =
+            position.coords.accuracy;
+
+            // MOVE MAP
+
+            map.flyTo([lat,lng],18,{
+
+                animate:true,
+                duration:2
+
+            });
+
+            // REMOVE OLD MARKER
+
+            if(userMarker){
+
+                map.removeLayer(userMarker);
+
+            }
+
+            // REMOVE OLD CIRCLE
+
+            if(accuracyCircle){
+
+                map.removeLayer(accuracyCircle);
+
+            }
+
+            // USER MARKER
+
+            userMarker =
+            L.marker([lat,lng]).addTo(map);
+
+            // ACCURACY CIRCLE
+
+            accuracyCircle =
+            L.circle([lat,lng],{
+
+                radius:accuracy,
+                color:"#2563eb",
+                fillColor:"#3b82f6",
+                fillOpacity:0.25
+
+            }).addTo(map);
+
+            // POPUP
+
+            userMarker.bindPopup(`
+                📍 Your Live Location <br><br>
+
+                <b>Latitude:</b>
+                ${lat.toFixed(6)}<br>
+
+                <b>Longitude:</b>
+                ${lng.toFixed(6)}<br>
+
+                <b>Accuracy:</b>
+                ${Math.round(accuracy)} meters
+            `).openPopup();
+
+            locationBtn.innerHTML =
+            "✅ Live Location Active";
+
+        },
+
+        (error)=>{
+
+            alert(
+            "Location Error: " +
+            error.message
+            );
+
+            locationBtn.innerHTML =
+            "📍 Detect My Location";
+
+        },
+
+        {
+
+            enableHighAccuracy:true,
+            maximumAge:0,
+            timeout:20000
+
+        }
+
+    );
+
+});
+
+
+/* CLICK MAP */
+
+map.on('click',function(e){
+
+    const marker =
+    L.marker(e.latlng).addTo(map);
+
+    marker.bindPopup(
+    `🌍 Latitude:
+    ${e.latlng.lat.toFixed(4)}
+    <br>
+    Longitude:
+    ${e.latlng.lng.toFixed(4)}`
+    ).openPopup();
+
+});
+
+</script>
+
+</body>
+</html>
